@@ -1,0 +1,58 @@
+{
+  "model": "Random Forest",
+  "params": {
+    "n_estimators": 200,
+    "min_samples_leaf": 8,
+    "max_features": 1.0,
+    "max_depth": 6
+  },
+  "features": [
+    "sekolah",
+    "murid",
+    "guru",
+    "rasio",
+    "rasio_lag1",
+    "rasio_lag2",
+    "rasio_lag3",
+    "perubahan_rasio",
+    "selisih_murid",
+    "selisih_guru",
+    "rasio_roll3_mean",
+    "rasio_roll3_std",
+    "rasio_roll6_mean",
+    "rasio_roll6_std",
+    "murid_per_sekolah",
+    "guru_per_sekolah",
+    "bulan_target",
+    "bulan_sin",
+    "bulan_cos",
+    "jenjang_SD",
+    "jenjang_SMP",
+    "jenjang_MI",
+    "jenjang_MTs"
+  ],
+  "horizons": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "target": "delta rasio",
+  "kriteria": "RMSE validasi horizon 6 bulan",
+  "baris": {
+    "train": 1770,
+    "validasi": 1008,
+    "latih_ulang": 2666,
+    "uji": 1004
+  },
+  "data_sampai": "2026-10-01",
+  "versi": {
+    "python": "3.12.10",
+    "sklearn": "1.9.1",
+    "xgboost": "3.4.1",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  }
+}

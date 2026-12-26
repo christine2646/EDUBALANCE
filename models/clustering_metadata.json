@@ -1,0 +1,35 @@
+{
+  "model": "K-Means",
+  "k": 3,
+  "features": [
+    "rasio_sd",
+    "rasio_smp",
+    "rasio_mi",
+    "rasio_mts",
+    "rasio_gabungan",
+    "murid_per_sekolah",
+    "cv_rasio"
+  ],
+  "median_imputasi": {
+    "rasio_sd": 21.614358182620204,
+    "rasio_smp": 19.551485369667187,
+    "rasio_mi": 17.114241053030334,
+    "rasio_mts": 12.388445663487165,
+    "rasio_gabungan": 19.946914900308194,
+    "murid_per_sekolah": 315.7977422389464,
+    "cv_rasio": 0.03202018051944188
+  },
+  "label_remap": {
+    "1": 0,
+    "0": 1,
+    "2": 2
+  },
+  "data_sampai": "2024-12-01",
+  "metrics": {
+    "silhouette": 0.20901350751782785,
+    "davies_bouldin": 1.4400273444834732,
+    "calinski_harabasz": 9.799147340628133,
+    "stabilitas_ari": 0.7984191546358244
+  },
+  "sklearn": "1.9.1"
+}
