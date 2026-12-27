@@ -12,6 +12,7 @@ from src import ai_assistant as AI
 from src import analytics_service as A
 from src import config as C
 from src import data_loader as D
+from src import narrative as N
 from src import preprocessing as P
 from src.clustering_service import ClusteringService
 from src.prediction_service import PredictionService
@@ -53,8 +54,8 @@ PAGE_HELP = {
                   "diurutkan dari rasio gabungan terendah ke tertinggi. Batas antar kelompok lemah, jadi pakai "
                   "sebagai alat eksplorasi, bukan peringkat mutu.",
     "Prediksi": "**Perkiraan rasio sampai enam bulan ke depan.** Pilih kecamatan dan jenjang. Tab Prediksi "
-                "otomatis memakai data asli terakhir, tab Simulasi manual memakai angka asumsi Anda, dan tab "
-                "Evaluasi model menunjukkan seberapa akurat model pada data masa lalu.",
+                "otomatis memakai data terakhir, sedangkan Simulasi manual memakai angka yang Anda isi sendiri. "
+                "Penjelasan arti angkanya muncul di bawah grafik.",
     "Dataset": "**Data yang dipakai aplikasi.** Bawaannya data bersih (satu baris per kecamatan, jenjang, dan "
                "bulan). Aktifkan data mentah untuk melihat berkas asli sebelum diperbaiki. Kolom imputed bernilai "
                "True berarti baris itu diisi dari bulan sebelumnya, bukan catatan asli.",
@@ -97,7 +98,7 @@ def chart(fig, note, height=380):
     fig.update_yaxes(gridcolor="#E2E8F0")
     with st.container(border=True, key=f"card_{next(CARD_IDS)}"):
         st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
-        st.caption(note)
+        st.markdown(note)
 
 
 def kpi_row(items):
@@ -148,9 +149,7 @@ def page_dashboard(df, clu):
     left, right = st.columns([1.7, 1])
     with left:
         surabaya_map(ranking.round({"rasio": 2}), "rasio", "Peta rasio murid-guru Kota Surabaya",
-                     "Warna makin gelap berarti murid per guru makin banyak. Arahkan kursor ke wilayah untuk "
-                     "melihat nama, rasio, murid, dan guru. Abu-abu berarti tidak masuk filter. Skala warna "
-                     "menyesuaikan data yang dipilih.",
+                     N.map_text(ranking),
                      color_continuous_scale=["#D1FAE5", "#5EEAD4", "#2563EB", "#6D28D9", "#3B0764"],
                      hover_data={"id": False, "murid": ":,.0f", "guru": ":,.0f", "rasio": ":.2f"},
                      labels={"rasio": "Rasio", "murid": "Murid", "guru": "Guru"})
@@ -159,15 +158,12 @@ def page_dashboard(df, clu):
         chart(px.bar(top, x="rasio", y="kecamatan", orientation="h", text_auto=".1f",
                      title="10 rasio tertinggi", color_discrete_sequence=[BLUE],
                      labels={"kecamatan": "", "rasio": "Murid per guru"}),
-              "Rasio gabungan tertinggi ada di paling atas. Angka gabungan bisa menutupi masalah di satu "
-              "jenjang, jadi cek juga filter Jenjang.", 520)
+              N.ranking_text(ranking), 520)
     fig = px.line(A.aggregate(d[~d["imputed"]], ["jenjang"]), x="tanggal", y="rasio", color="jenjang",
                   color_discrete_map=JENJANG_COLOR, title="Tren rasio murid-guru",
                   labels={"tanggal": "", "rasio": "Murid per guru"})
     fig.update_traces(connectgaps=False)
-    chart(fig, "Tiap garis adalah satu jenjang. Garis naik berarti murid per guru bertambah, garis turun "
-               "berarti berkurang. Perubahan tajam bisa berasal dari jumlah murid atau jumlah guru, "
-               "jadi periksa keduanya di halaman Dataset.")
+    chart(fig, N.trend_text(d))
     left, right = st.columns(2)
     with left:
         s = A.snapshot(d).groupby("jenjang", as_index=False)[["murid", "guru"]].sum()
@@ -175,15 +171,13 @@ def page_dashboard(df, clu):
         chart(px.bar(s, x="jenjang", y="rasio", color="jenjang", color_discrete_map=JENJANG_COLOR,
                      category_orders={"jenjang": C.JENJANG}, title="Rasio per jenjang", text_auto=".1f",
                      labels={"jenjang": "", "rasio": "Murid per guru"}).update_layout(showlegend=False),
-              "Perbandingan antarjenjang pada bulan terbaru. Batang lebih tinggi berarti beban murid per guru "
-              "lebih besar.")
+              N.level_text(s))
     with right:
         m = clu.results[clu.results["kecamatan"].isin(d["kecamatan"])]
         chart(px.pie(m, names="nama_cluster", hole=.55, title="Distribusi cluster", color="nama_cluster",
                      color_discrete_map=dict(zip(clu.names, CLUSTER_COLORS)),
                      category_orders={"nama_cluster": clu.names}),
-              "Porsi kecamatan terpilih di tiap cluster. Arahkan kursor ke irisan untuk melihat jumlahnya. "
-              "Arti tiap cluster dijelaskan di halaman Clustering.")
+              N.share_text(m))
 
 
 def page_clustering(df, clu):
@@ -199,8 +193,7 @@ def page_clustering(df, clu):
         col.caption(f"Rasio {r.rasio:.1f}. Rata-rata {fmt(r.rata_murid)} murid dan {fmt(r.rata_guru)} guru.")
     members = clu.results[clu.results["kecamatan"].isin(d["kecamatan"])]
     surabaya_map(members[["kecamatan", "nama_cluster"]], "nama_cluster", "Peta cluster kecamatan",
-                 "Tiap warna adalah satu cluster, sehingga terlihat apakah kecamatan dengan profil serupa "
-                 "letaknya berdekatan. Abu-abu berarti tidak masuk filter. Lokasi tidak dipakai saat membentuk cluster.",
+                 N.cluster_map_text(members),
                  color_discrete_map=colors, category_orders={"nama_cluster": clu.names},
                  hover_data={"id": False}, labels={"nama_cluster": "Cluster"})
     left, right = st.columns(2)
@@ -208,8 +201,7 @@ def page_clustering(df, clu):
         kec = A.snapshot(d).groupby(["kecamatan", "nama_cluster"], as_index=False)[["murid", "guru"]].sum()
         chart(px.scatter(kec, x="guru", y="murid", color="nama_cluster", hover_name="kecamatan",
                          color_discrete_map=colors, title="Murid dan guru per kecamatan"),
-              "Satu titik adalah satu kecamatan. Dibanding titik lain dengan jumlah guru serupa, titik yang "
-              "lebih tinggi punya rasio lebih besar.", 440)
+              N.scatter_text(kec), 440)
     with right:
         pca, var = clu.pca()
         pca = pca[pca["kecamatan"].isin(d["kecamatan"])]
@@ -226,20 +218,33 @@ def page_clustering(df, clu):
     chart(px.bar(z, x="fitur", y="z", color="nama_cluster", barmode="group", color_discrete_map=colors,
                  title="Karakteristik cluster dibanding rata-rata kota (skor z, data pelatihan)",
                  labels={"fitur": "", "z": "Skor z"}),
-          "Skor 0 berarti sama dengan rata-rata kota. Batang ke atas berarti di atas rata-rata, ke bawah "
-          "berarti di bawahnya. cv_rasio menunjukkan seberapa besar rasio naik-turun antarbulan.")
+          N.feature_text(z))
     st.subheader("Anggota cluster")
     st.caption("Kondisi bulan terbaru dalam filter, per kecamatan dan jenjang. Klik judul kolom untuk mengurutkan.")
     table = A.snapshot(d)[["kecamatan", "jenjang", "murid", "guru", "rasio", "nama_cluster"]]
     st.dataframe(table.sort_values(["nama_cluster", "kecamatan", "jenjang"]), hide_index=True,
                  width="stretch", column_config={"rasio": st.column_config.NumberColumn(format="%.2f")})
-    with st.expander("Perbandingan model clustering"):
-        st.write("Silhouette di sekitar 0,2 berarti batas antar cluster lemah. "
-                 "Baca kelompok ini sebagai gambaran kasar.")
-        st.dataframe(clu.comparison.round(3), hide_index=True, width="stretch")
 
 
-def forecast_view(pred, hist, origin, table, label):
+def ai_explanation(explanation, table, key):
+    """Penjelasan tambahan dari AI berdasarkan angka yang sama."""
+    saved = st.session_state.setdefault("ai_explain", {})
+    if st.button("Jelaskan dengan AI", key=f"btn_{key}"):
+        question = ("Jelaskan hasil prediksi enam bulan ini untuk pembaca awam: angka tiap bulan, artinya, dan "
+                    "hal yang perlu diperhatikan. Pakai kalimat pendek dan sehari-hari, maksimal 150 kata.")
+        context = explanation + "\n\nPrediksi per bulan:\n" + table.to_csv(index=False)
+        try:
+            with st.spinner("Menyusun penjelasan..."):
+                saved[key] = AI.ask(question, context, secrets=secrets())
+        except AI.AIError as e:
+            st.error(str(e))
+    if key in saved:
+        with st.container(border=True, key=f"card_ai_{key}"):
+            st.markdown("**Penjelasan AI**")
+            st.markdown(saved[key])
+
+
+def forecast_view(pred, hist, origin, table, label, kecamatan, jenjang):
     last, end = origin["rasio"], table["prediksi"].iloc[-1]
     kpi_row([(f"{label} ({origin['tanggal']:%m/%Y})", f"{last:.2f}"),
              (f"Prediksi {table['periode'].iloc[-1]:%m/%Y}", f"{end:.2f}"),
@@ -252,34 +257,33 @@ def forecast_view(pred, hist, origin, table, label):
     fig.add_scatter(x=[origin["tanggal"], *table["periode"]], y=[last, *table["prediksi"]],
                     name="Prediksi", line=dict(color=PURPLE, width=3, dash="dash"))
     fig.update_layout(title="Riwayat dan prediksi enam bulan", yaxis_title="Murid per guru")
-    chart(fig, "Garis biru penuh adalah riwayat, garis ungu putus-putus adalah perkiraan model. Perubahan "
-               "estimasi positif berarti murid per guru diperkirakan bertambah. Perubahan yang kecil "
-               "sebaiknya dianggap tetap.", 420)
-    st.caption("Tabel di bawah berisi angka perkiraan untuk tiap bulan.")
-    st.dataframe(table.assign(periode=table["periode"].dt.strftime("%m/%Y"),
-                              prediksi=table["prediksi"].round(2)), hide_index=True, width="stretch")
+    chart(fig, "Garis biru adalah data yang sudah terjadi, garis ungu putus-putus adalah perkiraan.", 420)
+    explanation = N.forecast_text(hist, origin, table, kecamatan, jenjang, simulated=label == "Rasio asumsi")
+    with st.container(border=True, key=f"card_{next(CARD_IDS)}"):
+        st.markdown("#### Apa arti angka ini?")
+        st.markdown(explanation)
+    st.dataframe(pd.DataFrame({"Bulan ke": table["bulan_ke"],
+                               "Periode": [N.month(t) for t in table["periode"]],
+                               "Perkiraan murid per guru": table["prediksi"].round(2)}),
+                 hide_index=True, width="stretch")
+    if AI.is_enabled(secrets()):
+        ai_explanation(explanation, table, f"{kecamatan}_{jenjang}_{origin['rasio']:.3f}_{end:.3f}".replace(" ", "_"))
 
 
 def page_prediction(df, pred):
     """Tiga tab: prediksi otomatis, simulasi manual, dan evaluasi model."""
-    m = pred.metrics[(pred.metrics["tahap"] == "pemilihan") & (pred.metrics["split"] == "uji")]
-    m = m.set_index("model")["RMSE"]
-    if m[pred.name] >= m["Baseline persistensi"]:
-        st.warning(f"Pada data uji 2026, {pred.name} (RMSE {m[pred.name]:.2f}) belum lebih akurat daripada "
-                   f"menganggap rasio tidak berubah (RMSE {m['Baseline persistensi']:.2f}). "
-                   "Gunakan hasilnya sebagai indikasi saja.")
     options = pred.options()
     c1, c2 = st.columns(2)
     kec = c1.selectbox("Kecamatan", sorted(options))
     jen = c2.selectbox("Jenjang", options[kec])
     hist = pred.history(kec, jen)
-    auto, manual, evaluation = st.tabs(["Prediksi otomatis", "Simulasi manual", "Evaluasi model"])
+    auto, manual = st.tabs(["Prediksi otomatis", "Simulasi manual"])
     with auto:
         if st.button("Jalankan prediksi", type="primary"):
             st.session_state["run"] = (kec, jen)
         if st.session_state.get("run") == (kec, jen):
             origin, table = pred.forecast(kec, jen)
-            forecast_view(pred, hist, origin, table, "Rasio terakhir")
+            forecast_view(pred, hist, origin, table, "Rasio terakhir", kec, jen)
         else:
             fig = px.line(hist[~hist["imputed"]], x="tanggal", y="rasio", title="Riwayat rasio",
                           color_discrete_sequence=[BLUE], labels={"tanggal": "", "rasio": "Murid per guru"})
@@ -295,31 +299,17 @@ def page_prediction(df, pred):
             sekolah = c.number_input("Jumlah sekolah", min_value=1, value=int(base["sekolah"]), step=1)
             go_ = st.form_submit_button("Hitung Simulasi", type="primary")
         if go_:
+            st.session_state["sim"] = (kec, jen, murid, guru, sekolah)
+        if st.session_state.get("sim", ())[:2] == (kec, jen):
+            murid, guru, sekolah = st.session_state["sim"][2:]
             try:
                 origin, table, warnings = pred.simulate(kec, jen, murid, guru, sekolah)
                 for w in warnings:
                     st.warning(w)
                 st.caption("Hasil simulasi berdasarkan asumsi Anda, bukan data aktual.")
-                forecast_view(pred, hist, origin, table, "Rasio asumsi")
+                forecast_view(pred, hist, origin, table, "Rasio asumsi", kec, jen)
             except ValueError as e:
                 st.error(str(e))
-    with evaluation:
-        st.markdown("MAE dan RMSE adalah besar kesalahan dalam satuan murid per guru (makin kecil makin baik). "
-                    "R2 makin dekat 1 makin baik. sMAPE adalah kesalahan dalam persen. **Baseline persistensi** "
-                    "adalah tebakan bahwa rasio tidak berubah; model baru berguna bila mengalahkannya.")
-        cols = ["model", "split", "MAE", "RMSE", "R2", "sMAPE"]
-        st.dataframe(pred.metrics[pred.metrics["tahap"] == "pemilihan"][cols].round(3),
-                     hide_index=True, width="stretch")
-        b = pred.backtest[(pred.backtest["kecamatan"] == kec) & (pred.backtest["jenjang"] == jen)]
-        if len(b):
-            fig = go.Figure()
-            fig.add_scatter(x=b["tanggal_target"], y=b["aktual"], name="Aktual", line=dict(color=BLUE))
-            fig.add_scatter(x=b["tanggal_target"], y=b["prediksi"], name="Prediksi 6 bulan sebelumnya",
-                            line=dict(color=PURPLE, dash="dash"))
-            fig.update_layout(title="Uji mundur pada data 2026")
-            chart(fig, "Membandingkan kenyataan dengan perkiraan yang dibuat enam bulan sebelumnya. "
-                       "Makin berimpit kedua garis, makin akurat model untuk deret ini.")
-        st.caption("Angka evaluasi berasal dari model sebelum dilatih ulang dengan seluruh data.")
 
 
 def page_dataset(df):
@@ -359,6 +349,15 @@ def page_dataset(df):
     right.dataframe(miss[miss > 0].rename("sel kosong"), width="stretch")
 
 
+def secrets():
+    """st.secrets bila ada (lokal maupun Streamlit Cloud), selain itu None."""
+    try:
+        len(st.secrets)
+        return st.secrets
+    except Exception:
+        return None
+
+
 def assistant(df, clu, pred):
     """Tombol mengambang. Hanya dipanggil bila fitur diaktifkan."""
     with st.container(key="ai_fab"):
@@ -383,7 +382,7 @@ def assistant(df, clu, pred):
                         except ValueError:
                             pass
                 try:
-                    answer = AI.ask(q, "\n".join(context), history, st.secrets)
+                    answer = AI.ask(q, "\n".join(context), history, secrets())
                     history += [{"role": "user", "content": q}, {"role": "assistant", "content": answer}]
                     st.rerun()
                 except AI.AIError as e:
@@ -409,7 +408,7 @@ except FileNotFoundError as e:
 
 page = st.radio("Menu", ["Dashboard", "Clustering", "Prediksi", "Dataset"], horizontal=True,
                 label_visibility="collapsed", key="nav")
-if AI.is_enabled(st.secrets if (ROOT / ".streamlit/secrets.toml").exists() else None):
+if AI.is_enabled(secrets()):
     assistant(data, clustering, prediction)
 
 with st.container(key=f"help_{page}"):
