@@ -1,28 +1,54 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 html, body, .stApp, button, input, textarea { font-family: 'Inter', system-ui, sans-serif; }
-.stApp { background: #F8FAFC; color: #1E293B; }
-.block-container { max-width: 1240px; padding-top: 3.5rem; padding-bottom: 6rem; }
-h1 { font-size: 1.6rem !important; color: #172554; }
+.stApp { background: linear-gradient(180deg, #DBE6FF 0, #EAF1FF 420px, #E6F6F3 100%) fixed; color: #1E293B; }
+header[data-testid="stHeader"] { background: transparent; }
+.block-container { max-width: 1320px; padding-top: 3.5rem; padding-bottom: 9rem; }
 h3 { color: #172554; }
-.about { background: #EFF6FF; border: 1px solid #60A5FA; border-radius: 6px; padding: .7rem 1rem;
-         font-size: .9rem; line-height: 1.55; }
 
-/* navigasi horizontal seperti baris tab pada sketsa */
-.st-key-nav div[role="radiogroup"] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
-  width: 100%; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px; overflow: hidden; }
+/* header */
+.st-key-hero { background: linear-gradient(110deg, #172554, #1E3A8A 60%, #0F766E); border-radius: 18px;
+  padding: 1.1rem 1.4rem; box-shadow: 0 10px 24px rgba(23, 37, 84, .22); }
+.st-key-hero h1 { font-size: 1.6rem !important; color: #FFFFFF; }
+.st-key-logo { background: #FFFFFF; border-radius: 12px; padding: .5rem .7rem; width: fit-content !important; }
+.about { background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.3); color: #FFFFFF;
+  border-radius: 12px; padding: .75rem 1rem; font-size: .9rem; line-height: 1.55; }
+
+/* menu horizontal */
 .st-key-nav, .st-key-nav div[data-testid="stRadio"] { width: 100% !important; }
-.st-key-nav label { margin: 0; justify-content: center; padding: .8rem .3rem; cursor: pointer;
-  border-right: 1px solid #E2E8F0; border-bottom: 3px solid transparent; }
-.st-key-nav label > div:first-child:not(:only-child) { display: none; }
-.st-key-nav label p { font-weight: 600; color: #64748B; }
-.st-key-nav label:has(input:checked) { background: #EFF6FF; border-bottom-color: #2563EB; }
+.st-key-nav div[role="radiogroup"] { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem;
+  width: 100%; background: #172554; border-radius: 14px; padding: .4rem; }
+.st-key-nav label[data-testid="stRadioOption"] { width: 100%; margin: 0; padding: .65rem .3rem;
+  justify-content: center; border-radius: 10px; cursor: pointer; }
+.st-key-nav label[data-testid="stRadioOption"] > div > div:not([data-testid="stMarkdownContainer"]) { display: none; }
+.st-key-nav div[role="radiogroup"] > div, .st-key-nav label[data-testid="stRadioOption"] > div {
+  width: 100%; justify-content: center; text-align: center; }
+.st-key-nav label p { font-weight: 600; color: #DBEAFE; }
+.st-key-nav label:hover { background: rgba(255,255,255,.1); }
+.st-key-nav label:has(input:checked) { background: #FFFFFF; }
 .st-key-nav label:has(input:checked) p { color: #2563EB; }
-.st-key-nav label:focus-within { outline: 2px solid #2563EB; outline-offset: -2px; }
+.st-key-nav label:focus-within { outline: 2px solid #60A5FA; }
 
-div[data-testid="stMetric"] { background: #FFFFFF; box-shadow: 0 1px 2px rgba(23, 37, 84, .07); }
-div[data-testid="stVerticalBlockBorderWrapper"] { background: #FFFFFF; }
-.st-key-ai_fab { position: fixed; right: 24px; bottom: 24px; width: auto !important; z-index: 1000; }
-.st-key-ai_fab button { background: #2563EB; color: #FFFFFF; border-radius: 999px; padding: .7rem 1.2rem; }
+/* penjelasan tiap halaman */
+[class*="st-key-help_"] { background: #FFFFFF; border-left: 6px solid #2563EB; border-radius: 12px;
+  padding: .9rem 1.2rem .6rem; box-shadow: 0 4px 12px rgba(23, 37, 84, .08); }
+.st-key-help_Clustering { border-left-color: #8B5CF6; }
+.st-key-help_Prediksi { border-left-color: #0F766E; }
+.st-key-help_Dataset { border-left-color: #172554; }
+
+/* kartu grafik, angka ringkas, masukan */
+[class*="st-key-card_"] { background: #FFFFFF; border-color: #DBEAFE !important; border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(23, 37, 84, .08); }
+div[data-testid="stMetric"] { background: #FFFFFF; border-top: 5px solid #2563EB !important;
+  box-shadow: 0 6px 14px rgba(23, 37, 84, .09); }
+div[data-testid="stColumn"]:nth-child(2) div[data-testid="stMetric"] { border-top-color: #0F766E !important; }
+div[data-testid="stColumn"]:nth-child(3) div[data-testid="stMetric"] { border-top-color: #8B5CF6 !important; }
+div[data-testid="stColumn"]:nth-child(4) div[data-testid="stMetric"] { border-top-color: #172554 !important; }
+div[data-baseweb="select"] > div, div[data-testid="stMultiSelect"] > div > div { background-color: #FFFFFF; }
+
+/* tombol AI: dinaikkan agar tidak tertutup "Manage app" di Streamlit Cloud */
+.st-key-ai_fab { position: fixed; right: 28px; bottom: 96px; width: auto !important; z-index: 1000; }
+.st-key-ai_fab button { background: #2563EB; color: #FFFFFF; border-radius: 999px; padding: .7rem 1.2rem;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, .4); }
 
 @media (max-width: 640px) {
   .st-key-nav div[role="radiogroup"] { grid-template-columns: repeat(2, 1fr); }
