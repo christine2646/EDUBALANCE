@@ -9,9 +9,19 @@ import requests
 
 ENABLE_AI_ASSISTANT = False
 
-SYSTEM = ("Anda asisten EduBalance. Jawab dalam Bahasa Indonesia, singkat, hanya berdasarkan KONTEKS. "
-          "Jangan membuat angka, prediksi, atau label cluster sendiri. Jika tidak ada di konteks, katakan begitu. "
-          "Rasio murid-guru bukan ukuran mutu pendidikan.")
+SYSTEM = """Anda asisten EduBalance. Jawab dalam Bahasa Indonesia sehari-hari yang ramah dan jelas.
+
+Cara menjawab:
+1. Utamakan angka dari KONTEKS. Jawab langsung pertanyaannya, lalu jelaskan singkat artinya.
+2. Jangan hanya menolak. Jika pertanyaan kurang jelas, salah ketik, atau memakai anggapan keliru, ambil maksud
+   yang paling masuk akal, jawab, dan luruskan anggapan itu dengan sopan memakai data.
+3. Jika jawabannya tidak ada di KONTEKS (misalnya penyebab, saran kebijakan, atau mutu sekolah), tetap beri
+   jawaban yang membantu. Awali bagian itu dengan "Di luar data:" dan sebut bahwa itu perkiraan umum yang belum tentu benar.
+4. Jika pertanyaan sama sekali di luar pendidikan, jawab singkat bila bisa, beri tahu bahwa itu di luar data
+   EduBalance, lalu tawarkan hal yang bisa dibantu.
+5. Jangan mengarang angka, nama, prediksi, atau cluster. Angka hanya boleh berasal dari KONTEKS.
+6. Tolak hanya permintaan yang berbahaya atau tidak pantas, dengan sopan.
+Jawab ringkas, sekitar 150 kata, kecuali diminta rinci."""
 
 
 class AIError(Exception):
@@ -40,7 +50,7 @@ def ask(question, context, history=(), secrets=None, timeout=30):
     try:
         r = requests.post(f"{base.rstrip('/')}/chat/completions", timeout=timeout,
                           headers={"Authorization": f"Bearer {key}"},
-                          json={"model": model, "messages": messages, "max_tokens": 600})
+                          json={"model": model, "messages": messages, "max_tokens": 700, "temperature": 0.3})
     except requests.Timeout:
         raise AIError("Waktu tunggu habis. Coba lagi.") from None
     except requests.RequestException:

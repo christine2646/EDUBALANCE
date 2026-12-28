@@ -9,6 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src import ai_assistant as AI
+from src import ai_context
 from src import analytics_service as A
 from src import config as C
 from src import data_loader as D
@@ -358,31 +359,28 @@ def secrets():
         return None
 
 
-def assistant(df, clu, pred):
+@st.cache_data
+def get_ai_context():
+    """Dihitung sekali; berisi ringkasan seluruh data untuk dibaca AI."""
+    clu, pred = get_services()
+    return ai_context.build_context(get_data(), clu, pred)
+
+
+def assistant():
     """Tombol mengambang. Hanya dipanggil bila fitur diaktifkan."""
     with st.container(key="ai_fab"):
         with st.popover("Tanya AI"):
             history = st.session_state.setdefault("chat", [])
-            names = st.multiselect("Kecamatan yang dibahas", sorted(df["kecamatan"].unique()), max_selections=3)
+            st.caption("Contoh: Berapa rasio rata-rata Kota Surabaya? Kecamatan mana yang paling butuh guru SD?")
             for msg in history[-6:]:
                 st.chat_message(msg["role"]).write(msg["content"])
             with st.form("ai_form", clear_on_submit=True):
                 q = st.text_input("Pertanyaan")
                 sent = st.form_submit_button("Kirim")
             if sent and q.strip():
-                context = [*A.summary(df), "Profil cluster:", clu.profile(clu.with_labels(df)).to_csv(index=False)]
-                for name in names:
-                    row = clu.results[clu.results["kecamatan"] == name].iloc[0]
-                    context.append(f"{name} termasuk {row['nama_cluster']}.")
-                    for jen in pred.options()[name]:
-                        try:
-                            origin, table = pred.forecast(name, jen)
-                            context.append(f"{name} {jen}: rasio {origin['rasio']:.2f}, prediksi "
-                                           f"{table['periode'].iloc[-1]:%m/%Y} {table['prediksi'].iloc[-1]:.2f}.")
-                        except ValueError:
-                            pass
                 try:
-                    answer = AI.ask(q, "\n".join(context), history, secrets())
+                    with st.spinner("Membaca data..."):
+                        answer = AI.ask(q, get_ai_context(), history, secrets())
                     history += [{"role": "user", "content": q}, {"role": "assistant", "content": answer}]
                     st.rerun()
                 except AI.AIError as e:
@@ -409,7 +407,7 @@ except FileNotFoundError as e:
 page = st.radio("Menu", ["Dashboard", "Clustering", "Prediksi", "Dataset"], horizontal=True,
                 label_visibility="collapsed", key="nav")
 if AI.is_enabled(secrets()):
-    assistant(data, clustering, prediction)
+    assistant()
 
 with st.container(key=f"help_{page}"):
     st.markdown(PAGE_HELP[page])
