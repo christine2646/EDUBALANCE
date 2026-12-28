@@ -46,7 +46,7 @@ def get_services():
 
 # Penjelasan tiap halaman: tujuan halaman dan cara membacanya.
 PAGE_HELP = {
-    "Dashboard": "**Gambaran umum kondisi pendidikan.** Halaman ini menjawab: berapa rasio murid-guru saat ini, "
+    "Dashboard": "**Gambaran umum kondisi pendidikan.** Menjawab berapa rasio murid-guru saat ini, "
                  "bagaimana perubahannya, dan kecamatan mana yang rasionya paling tinggi. Mulai dari filter, "
                  "baca angka ringkas, lalu grafik dari atas ke bawah. Rasio yang lebih tinggi berarti satu guru "
                  "melayani lebih banyak murid.",
@@ -392,7 +392,7 @@ with st.container(key="hero"):
     logo, title, about = st.columns([1.1, 2, 3], vertical_alignment="center")
     with logo.container(key="logo"):
         st.image(str(ROOT / "assets/logo.png"), width=165)
-    title.title("Pengelolaan EduBalance")
+    title.title("EduBalance")
     about.markdown("<div class='about'>EduBalance membaca ketimpangan rasio murid-guru antar kecamatan "
                    "di Kota Surabaya dan memperkirakan arahnya enam bulan ke depan. Rasio menggambarkan "
                    "ketersediaan guru, bukan mutu pendidikan.</div>", unsafe_allow_html=True)
